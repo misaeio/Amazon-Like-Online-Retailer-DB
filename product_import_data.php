@@ -1,146 +1,242 @@
 <?php
-mysqli_report(MYSQLI_REPORT_ERROR) ;
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
 $import_attempted = false;
 $import_succeeded = false;
 $import_error_message = "";
+$import_summary = "";
 
-if($_SERVER["REQUEST_METHOD"] == "POST") {
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $import_attempted = true;
+    $con = null;
+    $handle = null;
+    $transaction_started = false;
 
-    $con = @mysqli_connect("localhost", "OnlineRetailManager", "Passw0rd1234!", "onlineretailer");
-    //TODO: Put the correct info above^^^^^^
+    try {
+        if (
+                !isset($_FILES["import_file"]) ||
+                $_FILES["import_file"]["error"] !== UPLOAD_ERR_OK
+        ) {
+            throw new Exception("Please upload a valid CSV file.");
+        }
 
-    if (mysqli_connect_errno()) {
-        $import_error_message = "Failed to connect to MySQL: "
-            . mysqli_connect_error();
-    } else {
-        try {
-            $contents = file_get_contents($_FILES["import_file"]["tmp_name"]);
-            $lines = explode("\n", $contents);
+        $con = new mysqli(
+                "localhost",
+                "root",
+                "Immisael2",
+                "onlineretailer"
+        );
+        $con->set_charset("utf8mb4");
 
-            for ( $x = 1 ; $x < count( $lines ) ; $x++ )
-            {
-                $line = trim($lines[$x]) ;
-                if ($line ===""){
-                    continue;
-                }
-                $parsed_csv_line = str_getcsv( $line, ",", '"', "\\") ;
+        $handle = fopen($_FILES["import_file"]["tmp_name"], "r");
 
-                $product_name = trim($parsed_csv_line[0] ?? "");
-                $weight = trim($parsed_csv_line[1] ?? "");
-                $price = trim($parsed_csv_line[2] ?? "");
-                $product_desc = trim($parsed_csv_line[3] ?? "");
+        if ($handle === false) {
+            throw new Exception("Unable to read CSV file.");
+        }
 
-                $category_name = trim($parsed_csv_line[4] ?? "");
-                $category_desc = trim($parsed_csv_line[5] ?? "");
+        $expected_headers = [
+                "ProductName", "Weight", "Price", "Description",
+                "CategoryName", "CategoryDescription",
+                "CompanyName", "ContactEmail", "PhoneNumber"
+        ];
 
-                $company_name = trim($parsed_csv_line[6] ?? "");
-                $contact_email = trim($parsed_csv_line[7] ?? "");
-                $phone_number = trim($parsed_csv_line[8] ?? "");
+        $headers = fgetcsv($handle, 0, ",", '"', "\\");
 
-                $category_sql_val = "NULL";
-                if ($category_name !== ""){
-                    $escaped_category_name = mysqli_real_escape_string($con, $category_name);
-                    $result = mysqli_query($con,
-                        "SELECT CategoryID FROM productcategory WHERE CategoryName = '$escaped_category_name' LIMIT 1"
-                    );
-                    $row = mysqli_fetch_assoc($result);
-                    mysqli_free_result($result);
+        if ($headers === false) {
+            throw new Exception("The CSV file is empty.");
+        }
 
-                    if ($row){
-                        $category_sql_val = (int)$row["CategoryID"];
-                    } else {
-                        $escaped_category_desc = ($category_desc === "") ? "NULL"
-                            : "'" . mysqli_real_escape_string($con, $category_desc) . "'";
-                        mysqli_query($con,
-                        "INSERT INTO productcategory (CategoryName, Description) VALUES ('$escaped_category_name', $escaped_category_desc)"
-                        );
-                        $category_sql_val = (int)mysqli_insert_id($con);
-                    }
-                }
+        $headers[0] = preg_replace('/^\xEF\xBB\xBF/', '', $headers[0]);
 
-                $supplier_sql_val = "NULL";
-                if ($company_name !== ""){
-                    $escaped_company_name = mysqli_real_escape_string($con, $company_name);
-                    $result = mysqli_query($con,
-                    "SELECT SupplierID FROM supplier WHERE CompanyName = '$escaped_company_name' LIMIT 1"
-                    );
-                    $row = mysqli_fetch_assoc($result);
-                    mysqli_free_result($result);
+        if ($headers !== $expected_headers) {
+            throw new Exception("CSV headers do not match the expected format.");
+        }
 
-                    if ($row){
-                        $supplier_sql_val = (int)$row["SupplierID"];
-                    } else {
-                        $escaped_email = ($contact_email === "")
-                            ? "NULL"
-                            : "'" . mysqli_real_escape_string($con, $contact_email) . "'";
-                        $escaped_phone = ($phone_number === "")
-                            ? "NULL"
-                            : "'" . mysqli_real_escape_string($con, $phone_number) . "'";
-                        mysqli_query($con,
-                        "INSERT INTO supplier (CompanyName, ContactEmail, PhoneNumber) VALUES ('$escaped_company_name', $escaped_email, $escaped_phone)"
-                        );
-                        $supplier_sql_val = (int)mysqli_insert_id($con);
-                    }
-                }
+        $con->begin_transaction();
+        $transaction_started = true;
 
-                $escaped_product_name = mysqli_real_escape_string($con, $product_name);
-                $escaped_product_desc = ($product_desc === "")
-                        ? "NULL" : "'" . mysqli_real_escape_string($con, $product_desc) . "'";
-                $weight_sql_val = ($weight === "") ? "NULL" : (float)$weight;
-                $price_sql_val = (float)$price;
+        $category_select = $con->prepare(
+                "SELECT CategoryID FROM productcategory WHERE CategoryName = ? LIMIT 1"
+        );
+        $category_insert = $con->prepare(
+                "INSERT INTO productcategory (CategoryName, Description) VALUES (?, ?)"
+        );
 
-                mysqli_query($con,
-                "INSERT INTO product (SupplierID, CategoryID, ProductName, Weight, Price, Description)
-                VALUES ($supplier_sql_val, $category_sql_val, '$escaped_product_name', $weight_sql_val, $price_sql_val, $escaped_product_desc)"
-                );
+        $supplier_select = $con->prepare(
+                "SELECT SupplierID FROM supplier WHERE CompanyName = ? LIMIT 1"
+        );
+        $supplier_insert = $con->prepare(
+                "INSERT INTO supplier (CompanyName, ContactEmail, PhoneNumber)
+             VALUES (?, ?, ?)"
+        );
+
+        $product_check = $con->prepare(
+                "SELECT ProductID FROM product WHERE ProductName = ? LIMIT 1"
+        );
+        $product_insert = $con->prepare(
+                "INSERT INTO product
+             (SupplierID, CategoryID, ProductName, Weight, Price, Description)
+             VALUES (?, ?, ?, ?, ?, ?)"
+        );
+
+        $product_count = 0;
+        $line_number = 1;
+
+        while (($row = fgetcsv($handle, 0, ",", '"', "\\")) !== false) {
+            $line_number++;
+
+            if ($row === [null] || $row === []) {
+                continue;
             }
 
-            $import_succeeded = true ;
+            if (count($row) !== count($expected_headers)) {
+                throw new Exception("Invalid number of columns at line $line_number.");
+            }
+
+            $data = array_combine($expected_headers, $row);
+
+            foreach ($data as $key => $value) {
+                $data[$key] = trim($value ?? "");
+            }
+
+            foreach ([
+                             "ProductName", "Weight", "Price", "CategoryName",
+                             "CategoryDescription", "CompanyName", "ContactEmail"
+                     ] as $field) {
+                if ($data[$field] === "") {
+                    throw new Exception("$field is missing at line $line_number.");
+                }
+            }
+
+            if (
+                    !is_numeric($data["Weight"]) ||
+                    !is_numeric($data["Price"]) ||
+                    !is_finite((float)$data["Weight"]) ||
+                    !is_finite((float)$data["Price"]) ||
+                    (float)$data["Weight"] < 0 ||
+                    (float)$data["Price"] < 0
+            ) {
+                throw new Exception("Invalid weight or price at line $line_number.");
+            }
+
+            $product_name = $data["ProductName"];
+            $weight = (float)$data["Weight"];
+            $price = (float)$data["Price"];
+            $description = $data["Description"];
+            $category_name = $data["CategoryName"];
+            $category_description = $data["CategoryDescription"];
+            $company_name = $data["CompanyName"];
+            $contact_email = $data["ContactEmail"];
+            $phone_number = $data["PhoneNumber"];
+
+            $product_check->bind_param("s", $product_name);
+            $product_check->execute();
+
+            if ($product_check->get_result()->num_rows > 0) {
+                throw new Exception("Product '$product_name' already exists.");
+            }
+
+            $category_select->bind_param("s", $category_name);
+            $category_select->execute();
+            $category_result = $category_select->get_result();
+
+            if ($category_row = $category_result->fetch_assoc()) {
+                $category_id = (int)$category_row["CategoryID"];
+            } else {
+                $category_insert->bind_param(
+                        "ss",
+                        $category_name,
+                        $category_description
+                );
+                $category_insert->execute();
+                $category_id = $con->insert_id;
+            }
+
+            $supplier_select->bind_param("s", $company_name);
+            $supplier_select->execute();
+            $supplier_result = $supplier_select->get_result();
+
+            if ($supplier_row = $supplier_result->fetch_assoc()) {
+                $supplier_id = (int)$supplier_row["SupplierID"];
+            } else {
+                $supplier_insert->bind_param(
+                        "sss",
+                        $company_name,
+                        $contact_email,
+                        $phone_number
+                );
+                $supplier_insert->execute();
+                $supplier_id = $con->insert_id;
+            }
+
+            $product_insert->bind_param(
+                    "iisdds",
+                    $supplier_id,
+                    $category_id,
+                    $product_name,
+                    $weight,
+                    $price,
+                    $description
+            );
+            $product_insert->execute();
+
+            $product_count++;
         }
-        catch(Error $exception)
-        {
-            $import_error_message = $exception->getMessage()
-                . " at line " . $exception->getLine()
-                . " in file " . $exception->getFile()
-                . "<br/>" ;
+
+        if ($product_count === 0) {
+            throw new Exception("The CSV contains no product records.");
+        }
+
+        $con->commit();
+        $transaction_started = false;
+
+        $import_succeeded = true;
+        $import_summary = "$product_count products imported successfully.";
+
+    } catch (Throwable $exception) {
+        if ($transaction_started && $con instanceof mysqli) {
+            $con->rollback();
+        }
+
+        $import_error_message = $exception->getMessage();
+
+    } finally {
+        if ($handle !== null && is_resource($handle)) {
+            fclose($handle);
+        }
+
+        if ($con instanceof mysqli) {
+            $con->close();
         }
     }
 }
 ?>
+
 <?php include_once("header.php"); ?>
-<div class="containter">
-    <h1>Product Data Import</h1>
 
-    <?php
-    if($import_attempted)
-    {
-        if($import_succeeded)
-        {
-            ?>
-            <h1><span class="text-success">Import Succeeded</span></h1>
-            <?php
-        }
-        else
-        {
-            ?>
-            <h1><span class="text-danger"">Import Failed</span></h1>
-            <?php
-            echo $import_error_message;
-            ?>
-            <br/>
-            <?php
-        }
-    }
-    ?>
+    <div class="container">
+        <h1>Product Data Import</h1>
 
-    <form method="post" enctype="multipart/form-data" >
-        <div class="input-group mb-3">
-            <span class="input-group-text">File:</span>
-            <input class="form-control" type="file" name="import_file" />
-        </div>
-        <input class="btn btn-primary" type="submit" value="Upload Data" />
-    </form>
-</div>
+        <?php if ($import_attempted): ?>
+            <?php if ($import_succeeded): ?>
+                <h2 class="text-success">Import Succeeded</h2>
+                <p><?php echo htmlspecialchars($import_summary); ?></p>
+            <?php else: ?>
+                <h2 class="text-danger">Import Failed</h2>
+                <p><?php echo htmlspecialchars($import_error_message); ?></p>
+            <?php endif; ?>
+        <?php endif; ?>
+
+        <form method="post" enctype="multipart/form-data">
+            <div class="input-group mb-3">
+                <span class="input-group-text">File:</span>
+                <input class="form-control" type="file"
+                       name="import_file" accept=".csv" required />
+            </div>
+
+            <input class="btn btn-primary" type="submit"
+                   value="Upload Product Data" />
+        </form>
+    </div>
+
 <?php include_once("footer.php"); ?>
