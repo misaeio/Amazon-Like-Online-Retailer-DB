@@ -1,0 +1,22 @@
+FirstName,LastName,Email,PhoneNumber,StreetAddress,City,State,ZipCode,Country,ProductName,Quantity,DateAdded,CompanyName
+Maya,Thompson,maya.thompson@mail.example,309-555-0111,412 Maple Ridge Dr,Peoria,IL,61614,USA,Pine tree candle,2,2026-11-28 14:05:00,Hearthside Candle Works
+Maya,Thompson,maya.thompson@mail.example,309-555-0111,412 Maple Ridge Dr,Peoria,IL,61614,USA,Christmas Wreath,1,2026-11-28 14:09:00,Evergreen Holiday Co
+Maya,Thompson,maya.thompson@mail.example,309-555-0111,88 Campus View Ct Apt 2,Peoria,IL,61606,USA,Coffee Mug,4,2026-12-01 8:30:00,ClearPeak Goods
+Jordan,Ramirez,jordan.ramirez@mail.example,309-555-0122,27 Willow Bend Ln,Normal,IL,61761,USA,SuperGamer Console v1,1,2026-11-29 19:42:00,ByteWave Electronics
+Jordan,Ramirez,jordan.ramirez@mail.example,309-555-0122,27 Willow Bend Ln,Normal,IL,61761,USA,Razer Headset,1,2026-11-29 19:45:00,ByteWave Electronics
+Jordan,Ramirez,jordan.ramirez@mail.example,309-555-0122,27 Willow Bend Ln,Normal,IL,61761,USA,Gaming Chair,1,2026-11-30 21:10:00,HomeNest Furnishings
+Priya,Shah,priya.shah@mail.example,312-555-0133,"1550 N Linden Ave, Unit 4B",Chicago,IL,60622,USA,Ceramic Bottle,2,2026-12-01 12:15:00,ClearPeak Goods
+Priya,Shah,priya.shah@mail.example,312-555-0133,"1550 N Linden Ave, Unit 4B",Chicago,IL,60622,USA,vanilla shampoo,3,2026-12-01 12:18:00,Prairie Home Supply
+Ethan,Brooks,ethan.brooks@mail.example,217-555-0144,903 Prairie Oak St,Springfield,IL,62704,USA,Compact Camp Stove,1,2026-12-02 17:00:00,Trailside supply
+Ethan,Brooks,ethan.brooks@mail.example,217-555-0144,903 Prairie Oak St,Springfield,IL,62704,USA,Foldable outdoor chair,2,2026-12-02 17:04:00,Trailside supply
+Ethan,Brooks,ethan.brooks@mail.example,217-555-0144,903 Prairie Oak St,Springfield,IL,62704,USA,Waterproof Hiking Boots,1,2026-12-02 17:11:00,Summit Gear Co
+Olivia,Chen,olivia.chen@mail.example,314-555-0155,64 Harbor Point Rd,St. Louis,MO,63118,USA,3 foot Christmas Tree,1,2026-12-03 9:25:00,Evergreen Holiday Co
+Olivia,Chen,olivia.chen@mail.example,314-555-0155,64 Harbor Point Rd,St. Louis,MO,63118,USA,Christmas Lights,3,2026-12-03 9:27:00,Evergreen Holiday Co
+Olivia,Chen,olivia.chen@mail.example,314-555-0155,64 Harbor Point Rd,St. Louis,MO,63118,USA,Stocking 2-pack,2,2026-12-03 9:33:00,Evergreen Holiday Co
+Marcus,Hill,marcus.hill@mail.example,317-555-0166,301 Foxglove Way,Indianapolis,IN,46220,USA,55 inch tv,1,2026-12-03 20:50:00,ByteWave Electronics
+Marcus,Hill,marcus.hill@mail.example,317-555-0166,301 Foxglove Way,Indianapolis,IN,46220,USA,Entertainment Center,1,2026-12-03 20:55:00,HomeNest Furnishings
+Sofia,Novak,sofia.novak@mail.example,414-555-0177,718 Birch Hollow Dr,Milwaukee,WI,53211,USA,Sweater,2,2026-12-04 11:02:00,Summit Gear Co
+Sofia,Novak,sofia.novak@mail.example,414-555-0177,718 Birch Hollow Dr,Milwaukee,WI,53211,USA,Insulated winter gloves,1,2026-12-04 11:06:00,Summit Gear Co
+Sofia,Novak,sofia.novak@mail.example,414-555-0177,718 Birch Hollow Dr,Milwaukee,WI,53211,USA,Christmas Jigsaw puzzle,1,2026-12-04 11:12:00,Evergreen Holiday Co
+Liam,Carter,liam.carter@mail.example,309-555-0188,19 Stonegate Ct,Morton,IL,61550,USA,Lightning McQueen Racecar Bed,1,2026-12-04 16:40:00,HomeNest Furnishings
+Liam,Carter,liam.carter@mail.example,309-555-0188,19 Stonegate Ct,Morton,IL,61550,USA,Wrapping Paper,4,2026-12-04 16:44:00,Evergreen Holiday Co
